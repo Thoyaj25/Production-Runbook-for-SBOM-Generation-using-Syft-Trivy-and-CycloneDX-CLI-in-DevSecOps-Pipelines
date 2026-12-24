@@ -1,0 +1,2 @@
+# Deliberately small, exact-version inventory fixture; not a production application.
+idna==3.10
