@@ -1,0 +1,42 @@
+name: SBOM lab validation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  sbom:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install checksum-verified scanners
+        run: bash scripts/install-tools.sh
+      - name: Generate and validate inventory
+        run: bash scripts/generate-sbom.sh
+      - name: Upload validated SBOMs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fixture-sbom
+          path: |
+            reports/syft-spdx.json
+            reports/syft-cyclonedx.json
+            reports/trivy-cyclonedx.json
+            reports/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+      - name: Scan fixture for known vulnerabilities (informational)
+        run: bash scripts/scan-vulnerabilities.sh
+      - name: Upload vulnerability report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fixture-vulnerability-report
+          path: reports/trivy-vulnerabilities.json
+          if-no-files-found: error
+          retention-days: 7
